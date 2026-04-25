@@ -8,8 +8,8 @@
 <style>
   :root {
     --bg: #0a0a0f;
-    --surface: #12121a;
-    --card: #1a1a26;
+    --surface: #FF0000;
+    --card: #0000FF;
     --border: #2a2a3d;
     --accent: #7c6af7;
     --accent2: #f7c26a;
