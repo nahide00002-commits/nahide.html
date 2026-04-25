@@ -1,64 +1,144 @@
-import pygame
-import sys
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>JS Drift Yarışı</title>
+    <style>
+        body {
+            margin: 0;
+            background: #222;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            color: white;
+            font-family: sans-serif;
+            overflow: hidden;
+        }
+        canvas {
+            background: #333;
+            border: 5px solid #555;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        .ui { margin-top: 10px; text-align: center; }
+        kbd { background: #555; padding: 2px 5px; border-radius: 3px; }
+    </style>
+</head>
+<body>
 
-# Ayarlar ve Sabitler
-GENISLIK, YUKSEKLIK = 800, 600
-FPS = 60
-HIZ = 7
+<div class="ui">
+    <h2>2D Araba Sürüş Simülatörü</h2>
+    <p>Hareket: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | Hız: <span id="speedDisplay">0</span> km/h</p>
+</div>
 
-# Renkler
-RENK_ASFALT = (45, 52, 54)
-RENK_ARABA = (9, 132, 227)
-RENK_SERIT = (253, 203, 110)
+<canvas id="gameCanvas"></canvas>
 
-class Araba:
-    def __init__(self):
-        self.genislik = 40
-        self.yukseklik = 70
-        self.x = GENISLIK // 2 - self.genislik // 2
-        self.y = YUKSEKLIK - 120
-        self.rect = pygame.Rect(self.x, self.y, self.genislik, self.yukseklik)
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const speedDisplay = document.getElementById('speedDisplay');
 
-    def hareket_ettir(self, tuslar):
-        if tuslar[pygame.K_w] and self.rect.top > 0:
-            self.rect.y -= HIZ
-        if tuslar[pygame.K_s] and self.rect.bottom < YUKSEKLIK:
-            self.rect.y += HIZ
-        if tuslar[pygame.K_a] and self.rect.left > 0:
-            self.rect.x -= HIZ
-        if tuslar[pygame.K_d] and self.rect.right < GENISLIK:
-            self.rect.x += HIZ
+    canvas.width = 800;
+    canvas.height = 600;
 
-    def ciz(self, ekran):
-        pygame.draw.rect(ekran, RENK_ARABA, self.rect)
+    // Araba Nesnesi
+    const car = {
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        width: 40,
+        height: 20,
+        angle: 0,
+        speed: 0,
+        acceleration: 0.2,
+        friction: 0.98,
+        maxSpeed: 7,
+        turnSpeed: 0.05,
+        color: "#ff3333"
+    };
 
-def main():
-    pygame.init()
-    ekran = pygame.display.set_mode((GENISLIK, YUKSEKLIK))
-    pygame.display.set_caption("Simple WASD Car Game")
-    saat = pygame.time.Clock()
+    const keys = {};
 
-    oyuncu_araba = Araba()
+    window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
-    while True:
-        for olay in pygame.event.get():
-            if olay.type == pygame.QUIT:
-                pygame.quit()
-                sys.exit()
+    function update() {
+        // İleri - Geri Hareket
+        if (keys['w']) {
+            if (car.speed < car.maxSpeed) car.speed += car.acceleration;
+        }
+        if (keys['s']) {
+            if (car.speed > -car.maxSpeed / 2) car.speed -= car.acceleration;
+        }
 
-        # Mantık
-        tuslar = pygame.key.get_pressed()
-        oyuncu_araba.hareket_ettir(tuslar)
+        // Sürtünme (Yavaşlama)
+        if (!keys['w'] && !keys['s']) {
+            car.speed *= car.friction;
+            if (Math.abs(car.speed) < 0.1) car.speed = 0;
+        }
 
-        # Çizim
-        ekran.fill(RENK_ASFALT)
-        # Yol şeridi çizimi
-        pygame.draw.rect(ekran, RENK_SERIT, (GENISLIK // 2 - 5, 0, 10, YUKSEKLIK))
-        
-        oyuncu_araba.ciz(ekran)
+        // Dönüş Mantığı (Araba hareket ediyorsa dönebilir)
+        if (Math.abs(car.speed) > 0.1) {
+            const reverse = car.speed < 0 ? -1 : 1;
+            if (keys['a']) car.angle -= car.turnSpeed * (car.speed / 4) * reverse;
+            if (keys['d']) car.angle += car.turnSpeed * (car.speed / 4) * reverse;
+        }
 
-        pygame.display.flip()
-        saat.tick(FPS)
+        // Pozisyon Güncelleme (Trigonometri)
+        car.x += Math.cos(car.angle) * car.speed;
+        car.y += Math.sin(car.angle) * car.speed;
 
-if __name__ == "__main__":
-    main()
+        // Ekran Sınırları (Kenardan çıkınca diğer taraftan girer)
+        if (car.x > canvas.width) car.x = 0;
+        if (car.x < 0) car.x = canvas.width;
+        if (car.y > canvas.height) car.y = 0;
+        if (car.y < 0) car.y = canvas.height;
+
+        speedDisplay.innerText = Math.round(Math.abs(car.speed) * 20);
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Arka plan çizgileri (Hareket hissi için)
+        ctx.strokeStyle = "#444";
+        for(let i=0; i<canvas.width; i+=50) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+        }
+        for(let i=0; i<canvas.height; i+=50) {
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke();
+        }
+
+        // Arabayı Çiz
+        ctx.save();
+        ctx.translate(car.x, car.y);
+        ctx.rotate(car.angle);
+
+        // Araba Gövdesi
+        ctx.fillStyle = car.color;
+        ctx.fillRect(-car.width/2, -car.height/2, car.width, car.height);
+
+        // Camlar
+        ctx.fillStyle = "#333";
+        ctx.fillRect(car.width/6, -car.height/2 + 2, car.width/4, car.height - 4);
+
+        // Farlar
+        ctx.fillStyle = "yellow";
+        ctx.fillRect(car.width/2 - 5, -car.height/2, 5, 5);
+        ctx.fillRect(car.width/2 - 5, car.height/2 - 5, 5, 5);
+
+        ctx.restore();
+    }
+
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+</script>
+
+</body>
+</html>
