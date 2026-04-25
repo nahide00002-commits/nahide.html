@@ -1,53 +1,64 @@
 import pygame
+import sys
 
-# 1. Başlangıç Kurulumu
-pygame.init()
+# Ayarlar ve Sabitler
 GENISLIK, YUKSEKLIK = 800, 600
-ekran = pygame.display.set_mode((GENISLIK, YUKSEKLIK))
-pygame.display.set_caption("W-A-S-D Araba Kontrolü")
+FPS = 60
+HIZ = 7
 
-# 2. Renkler
-ASFALT = (40, 40, 40)
-ARABA_RENK = (0, 128, 255) # Mavi bir araba
-SARI = (255, 200, 0)
+# Renkler
+RENK_ASFALT = (45, 52, 54)
+RENK_ARABA = (9, 132, 227)
+RENK_SERIT = (253, 203, 110)
 
-# 3. Araba Özellikleri
-araba_g, araba_y = 40, 70
-x = GENISLIK // 2
-y = YUKSEKLIK // 2
-hiz = 7
+class Araba:
+    def __init__(self):
+        self.genislik = 40
+        self.yukseklik = 70
+        self.x = GENISLIK // 2 - self.genislik // 2
+        self.y = YUKSEKLIK - 120
+        self.rect = pygame.Rect(self.x, self.y, self.genislik, self.yukseklik)
 
-# 4. Oyun Döngüsü
-saat = pygame.time.Clock()
-calisiyor = True
+    def hareket_ettir(self, tuslar):
+        if tuslar[pygame.K_w] and self.rect.top > 0:
+            self.rect.y -= HIZ
+        if tuslar[pygame.K_s] and self.rect.bottom < YUKSEKLIK:
+            self.rect.y += HIZ
+        if tuslar[pygame.K_a] and self.rect.left > 0:
+            self.rect.x -= HIZ
+        if tuslar[pygame.K_d] and self.rect.right < GENISLIK:
+            self.rect.x += HIZ
 
-while calisiyor:
-    ekran.fill(ASFALT) # Arka plan rengi
+    def ciz(self, ekran):
+        pygame.draw.rect(ekran, RENK_ARABA, self.rect)
 
-    # Olayları yakala
-    for olay in pygame.event.get():
-        if olay.type == pygame.QUIT:
-            calisiyor = False
+def main():
+    pygame.init()
+    ekran = pygame.display.set_mode((GENISLIK, YUKSEKLIK))
+    pygame.display.set_caption("Simple WASD Car Game")
+    saat = pygame.time.Clock()
 
-    # TUŞ KONTROLLERİ (W-A-S-D)
-    tuslar = pygame.key.get_pressed()
-    
-    if tuslar[pygame.K_w] and y > 0:
-        y -= hiz
-    if tuslar[pygame.K_s] and y < YUKSEKLIK - araba_y:
-        y += hiz
-    if tuslar[pygame.K_a] and x > 0:
-        x -= hiz
-    if tuslar[pygame.K_d] and x < GENISLIK - araba_g:
-        x += hiz
+    oyuncu_araba = Araba()
 
-    # Orta şerit çizimi (Yol efekti için)
-    pygame.draw.rect(ekran, SARI, (GENISLIK//2 - 5, 0, 10, YUKSEKLIK))
+    while True:
+        for olay in pygame.event.get():
+            if olay.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
 
-    # Arabayı çiz
-    pygame.draw.rect(ekran, ARABA_RENK, (x, y, araba_g, araba_y))
+        # Mantık
+        tuslar = pygame.key.get_pressed()
+        oyuncu_araba.hareket_ettir(tuslar)
 
-    pygame.display.update()
-    saat.tick(60) # Saniyede 60 kare
+        # Çizim
+        ekran.fill(RENK_ASFALT)
+        # Yol şeridi çizimi
+        pygame.draw.rect(ekran, RENK_SERIT, (GENISLIK // 2 - 5, 0, 10, YUKSEKLIK))
+        
+        oyuncu_araba.ciz(ekran)
 
-pygame.quit()
+        pygame.display.flip()
+        saat.tick(FPS)
+
+if __name__ == "__main__":
+    main()
